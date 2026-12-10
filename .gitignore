@@ -1,0 +1,11 @@
+node_modules/
+dist/
+logs/
+*.log
+.env
+.env.local
+coverage/
+.chrome-profile*/
+~$*.docx
+.DS_Store
+Thumbs.db

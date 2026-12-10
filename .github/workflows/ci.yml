@@ -1,0 +1,46 @@
+name: ElectroMarket CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Клонирование репозитория
+        uses: actions/checkout@v4
+      - name: Установка Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Установка зависимостей backend
+        run: npm ci
+      - name: Запуск модульных и интеграционных тестов Jest
+        run: npm test
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Клонирование репозитория
+        uses: actions/checkout@v4
+      - name: Установка Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Установка зависимостей frontend
+        run: npm ci
+      - name: Сборка production-бандла Vite
+        run: npm run build
