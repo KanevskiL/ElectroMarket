@@ -4,10 +4,12 @@ services:
     name: electromarket-kp
     runtime: node
     plan: free
-    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
+    buildCommand: cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --omit=dev
     startCommand: cd backend && npm start
     healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
       - key: NODE_ENV
         value: production
       - key: MONGO_URI
