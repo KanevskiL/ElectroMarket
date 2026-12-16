@@ -1,6 +1,8 @@
 'use strict';
 require('dotenv').config();
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
@@ -23,6 +25,7 @@ const logger = require('./utils/logger');
 const PORT = Number(process.env.PORT) || 5000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
 const STARTED_AT = Date.now();
+const FRONTEND_DIST_DIR = path.resolve(__dirname, '..', 'frontend', 'dist');
 
 function createServerApp() {
   const app = express();
@@ -41,7 +44,12 @@ function createServerApp() {
   app.set('io', io);
 
   // Базовые заголовки безопасности HTTP (Helmet) и политика CORS
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: false
+    })
+  );
   app.use(
     cors({
       origin: CLIENT_ORIGIN,
@@ -62,9 +70,11 @@ function createServerApp() {
   });
 
   const chatApi = registerChatHandlers(io);
+  const hasFrontendBuild =
+    process.env.NODE_ENV !== 'test' && fs.existsSync(path.join(FRONTEND_DIST_DIR, 'index.html'));
 
-  // Информационная корневая точка REST API
-  app.get('/', async (_req, res) => {
+  // Информационная точка REST API
+  const apiInfoHandler = async (_req, res) => {
     const dbStats = await getDbStats();
     res.json({
       name: 'ElectroMarket — Интернет-магазин электроники с фильтрацией и сравнением товаров (КП, Вариант 73)',
@@ -90,7 +100,12 @@ function createServerApp() {
         'GET /api/messages'
       ]
     });
-  });
+  };
+
+  app.get('/api', apiInfoHandler);
+  if (!hasFrontendBuild) {
+    app.get('/', apiInfoHandler);
+  }
 
   // Эндпоинт проверки работоспособности (Docker Healthcheck / мониторинг)
   const healthHandler = async (_req, res) => {
@@ -148,6 +163,17 @@ function createServerApp() {
   app.use('/api/products', productsRouter);
   app.use('/api/comparisons', comparisonsRouter);
   app.use('/api/orders', ordersRouter);
+
+  // Раздача собранного React SPA (для единого облачного деплоя на Render)
+  if (hasFrontendBuild) {
+    app.use(express.static(FRONTEND_DIST_DIR));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path === '/api' || req.path.startsWith('/socket.io')) {
+        return next();
+      }
+      return res.sendFile(path.join(FRONTEND_DIST_DIR, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

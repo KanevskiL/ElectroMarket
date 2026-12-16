@@ -1,18 +1,15 @@
-# Конфигурация облачного развёртывания серверной части на платформе Render
+# Конфигурация облачного развёртывания ElectroMarket (React SPA + Express REST API + Socket.IO) на платформе Render
 services:
   - type: web
-    name: electromarket-backend
+    name: electromarket-kp
     runtime: node
-    rootDir: backend
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci --omit=dev
+    startCommand: cd backend && npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -20,4 +17,4 @@ services:
       - key: JWT_EXPIRES_IN
         value: 24h
       - key: CLIENT_ORIGIN
-        sync: false
+        value: "*"
